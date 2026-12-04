@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor U as Business user
+    participant API as API / CLI
+    participant G as LangGraph
+    participant R as Router + Planner
+    participant D as Research agent
+    participant S as SQL agent
+    participant H as Human reviewer
+    participant W as Writer + Critic
+    participant M as Memory
+
+    U->>API: "What was revenue in FY2026 according to the fiscal calendar?"
+    API->>G: invoke(question, user_id, thread_id)
+    G->>G: input guardrail passes
+    G->>M: load thread history + user facts
+    G->>R: route → hybrid, plan → [docs step, sql step]
+    R->>D: step 1: find the fiscal-year rule
+    D->>D: ReAct: search_docs("fiscal year") → fiscal_calendar.md
+    D-->>G: doc_hits (FY2026 = 1 Apr 2025 – 31 Mar 2026)
+    G->>S: step 2: compute revenue with that date range
+    S->>S: generate SQL → guardrail → EXPLAIN cost estimate
+    alt scan too large or customer-level data
+        S->>H: interrupt(): approve this SQL?
+        H-->>S: approve / reject (resume)
+    end
+    S-->>G: rows from read-only execution
+    G->>W: draft answer from evidence only
+    W->>W: critic checks every number is grounded
+    W-->>G: accepted answer
+    G->>M: save history + durable facts
+    G-->>API: FinalAnswer {answer, citations, sql, confidence} + trace
+    API-->>U: answer with sources

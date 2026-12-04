@@ -1,0 +1,35 @@
+flowchart TD
+    START([User question]) --> guard{Input guardrail<br/>injection / policy}
+    guard -- blocked --> finalize
+    guard -- allowed --> ctx[Contextualize<br/>rewrite follow-ups using thread history<br/>load long-term user facts]
+    ctx --> router{Supervisor / Router<br/>structured RouteDecision}
+    router -- chitchat --> chat[Chitchat agent] --> finalize
+    router -- sql / docs / hybrid --> planner[Planner<br/>Plan-and-Execute: ordered steps]
+
+    planner --> dispatch{Next plan step?}
+    dispatch -- docs step --> research[Research agent - ReAct loop<br/>Thought → search_docs → Observation]
+    research --> dispatch
+    dispatch -- sql step --> gen[SQL agent<br/>generate SQL from schema + context]
+    gen --> validate{SQL guardrail + EXPLAIN<br/>read-only, no PII, LIMIT, cost estimate}
+    validate -- error and retries left --> gen
+    validate -- needs approval --> hitl[[Human-in-the-loop<br/>interrupt and wait for approve / reject]]
+    validate -- ok --> exec[Execute SQL<br/>read-only connection]
+    hitl -- approved --> exec
+    hitl -- rejected --> adv[Advance to next step]
+    exec -- runtime error and retries left --> gen
+    exec -- success --> adv
+    validate -- retries exhausted --> adv
+    adv --> dispatch
+    dispatch -- all steps done --> writer[Writer agent<br/>answer only from evidence]
+    writer --> critic{Critic - Reflection<br/>LLM review + deterministic number grounding}
+    critic -- revise and rounds left --> writer
+    critic -- accept --> finalize[Finalize<br/>PII masking, citations, confidence, FinalAnswer schema]
+    finalize --> remember[Memory writer<br/>extract durable user facts]
+    remember --> END([Answer + trace])
+
+    classDef guard fill:#fde2e2,stroke:#c0392b;
+    classDef agent fill:#e3f2fd,stroke:#1e88e5;
+    classDef human fill:#fff3cd,stroke:#d4a017;
+    class guard,validate,critic guard;
+    class router,planner,research,gen,writer,chat agent;
+    class hitl human;

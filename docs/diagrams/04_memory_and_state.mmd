@@ -1,0 +1,17 @@
+flowchart LR
+    subgraph Run["One graph run"]
+        S[(AgentState<br/>TypedDict)]
+        N1[node] -- partial update --> S
+        N2[node] -- partial update --> S
+        S -- reducer: append --> T[trace spans]
+        S -- reducer: add --> TK[tokens_used]
+    end
+    subgraph Short["Short-term memory (per thread_id)"]
+        CP[(Checkpointer)] --- H[history: Q/A turns]
+    end
+    subgraph Long["Long-term memory (per user_id)"]
+        F[(facts table<br/>e.g. 'User focuses on Europe')]
+    end
+    S <--> CP
+    S -- remember node writes --> F
+    F -- contextualize node reads --> S

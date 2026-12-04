@@ -1,0 +1,39 @@
+flowchart LR
+    subgraph Clients
+        CLI[CLI / chat REPL]
+        API[FastAPI REST + SSE]
+        MCPC[MCP clients<br/>Claude Desktop, Cursor, other agents]
+    end
+
+    subgraph Core["InsightPilot core"]
+        G[[LangGraph StateGraph<br/>supervisor + specialist agents]]
+        GR[Guardrails<br/>injection, SQL allowlist, PII, grounding]
+        LLM[LLM layer<br/>OpenAI / Anthropic / FakeLLM<br/>retries + fallback]
+    end
+
+    subgraph Tools
+        SQL[(SQLite sales warehouse<br/>read-only)]
+        KB[(Knowledge base<br/>BM25 retrieval)]
+    end
+
+    subgraph State["Memory and state"]
+        CP[(Checkpointer<br/>short-term thread memory)]
+        LTM[(Long-term memory<br/>per-user facts)]
+    end
+
+    OBS[(Traces JSONL<br/>latency, tokens, cost)]
+    EV[Eval harness<br/>golden set + CI gate]
+
+    CLI --> G
+    API --> G
+    MCPC --> MCPS[MCP server] --> G
+    MCPS --> SQL
+    MCPS --> KB
+    G <--> GR
+    G <--> LLM
+    G --> SQL
+    G --> KB
+    G <--> CP
+    G <--> LTM
+    G --> OBS
+    EV --> G

@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "insightpilot"
+version = "0.1.0"
+description = "Multi-agent Agentic AI analyst: LangGraph supervisor, self-correcting Text-to-SQL, RAG, human-in-the-loop, guardrails, memory, MCP and evals."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ashish Kumar Bhatnagar" }]
+keywords = ["agentic-ai", "langgraph", "multi-agent", "rag", "text-to-sql", "mcp", "llm", "genai"]
+dependencies = [
+  "pydantic>=2.6",
+  "langgraph>=0.3",
+  "mcp>=1.2",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "httpx>=0.27"]
+openai = ["openai>=1.40"]
+anthropic = ["anthropic>=0.40"]
+dev = ["pytest>=8", "ruff>=0.5"]
+all = ["insightpilot[api,openai,anthropic,dev]"]
+
+[project.scripts]
+insightpilot = "insightpilot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"evals/run_evals.py" = ["E402"]
+"tests/*" = ["B017", "E402"]
